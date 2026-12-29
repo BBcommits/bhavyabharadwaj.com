@@ -168,6 +168,23 @@ form.ask input:focus { outline: none; border-color: var(--accent); }
 .sim-note { font-family: var(--mono); font-size: .72rem; color: var(--muted); margin-top: 1rem; }
 @media (max-width: 860px) { .bot { grid-template-columns: 1fr; } }
 
+/* What your browser told me */
+.told { font-family: var(--body); font-weight: 500; font-size: clamp(1.45rem, 3.7vw, 2.35rem); line-height: 1.38; letter-spacing: -.015em; color: var(--muted); max-width: 27em; text-wrap: pretty; }
+.told > span { transition: opacity .7s ease; }
+.told b { font-weight: 600; color: var(--ink); }
+.told .turn { color: var(--laser); }
+.told #told-sec { font-variant-numeric: tabular-nums; }
+.js .told:not(.show) > span { opacity: 0; }
+.told-why { margin-top: 2.25rem; }
+.told-how { margin-top: 1.75rem; max-width: 46rem; }
+.told-how summary { width: max-content; max-width: 100%; padding: .5rem 0; color: var(--accent); cursor: pointer; font-weight: 500; }
+.told-how dl { margin: .75rem 0 0; border-top: 1px solid var(--rule); }
+.told-how dl div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--rule); font-size: .97rem; }
+.told-how dt { color: var(--ink); font-weight: 500; }
+.told-how dd { margin: 0; color: var(--muted); }
+@media (max-width: 600px) { .told-how dl div { grid-template-columns: 1fr; gap: .1rem; } }
+@media (prefers-reduced-motion: reduce) { .told > span { transition: none; } }
+
 /* Now log */
 .now-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; }
 .log { background: var(--term); border: 1px solid var(--rule); border-radius: 10px; padding: 1.2rem 1.3rem; font-family: var(--mono); font-size: .82rem; line-height: 1.7; overflow-x: auto; }
@@ -284,6 +301,21 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 </header>
 
 <main>
+  <section class="sec" id="you" hidden>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>What your browser just told me</h2>
+      </div>
+      <p class="told" id="told"></p>
+      <p class="told-why">Almost every website you open can see this. I look for what systems give away without meaning to.</p>
+      <details class="told-how">
+        <summary>How this page knew</summary>
+        <dl id="told-how"></dl>
+        <p style="margin-top:1rem">This section runs only in your browser. It doesn't save or send any of these details.</p>
+      </details>
+    </div>
+  </section>
+
   <section class="sec" id="break">
     <div class="wrap">
       <div class="sec-head">
@@ -765,6 +797,125 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     detStatus.textContent = 'armed'; detStatus.style.color = ''; explain.hidden = true;
   });
 
+  /* ---------- what your browser told me ---------- */
+  // Everything here is read locally and shown back to the visitor. Nothing is stored or sent.
+  (function () {
+    var sec = document.getElementById('you'), box = document.getElementById('told'), how = document.getElementById('told-how');
+    var ua = navigator.userAgent, uad = navigator.userAgentData;
+    var ago = Date.now(), seen = 0, shown = false;
+    var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+    function device() {
+      if (/iPhone/.test(ua)) return 'an iPhone';
+      if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'an iPad'; // iPads claim to be Macs
+      if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'an Android phone' : 'an Android tablet';
+      if (/CrOS/.test(ua)) return 'a Chromebook';
+      if (/Windows/.test(ua)) return 'a Windows computer';
+      if (/Macintosh/.test(ua)) return 'a Mac';
+      if (/Linux/.test(ua)) return 'a Linux computer';
+      return '';
+    }
+    function browser() {
+      if (/LinkedInApp/i.test(ua)) return 'inside the LinkedIn app';
+      if (/Instagram/.test(ua)) return 'inside the Instagram app';
+      if (/FBAN|FBAV/.test(ua)) return 'inside the Facebook app';
+      if (/SamsungBrowser/.test(ua)) return 'using Samsung Internet';
+      if (/Edg(e|A|iOS)?\//.test(ua)) return 'using Edge';
+      if (/OPR\//.test(ua)) return 'using Opera';
+      if (/Firefox|FxiOS/.test(ua)) return 'using Firefox';
+      if (/CriOS|Chrome\//.test(ua)) return 'using Chrome';
+      if (/Safari\//.test(ua)) return 'using Safari';
+      return '';
+    }
+    function clock() {
+      var d = new Date(), h = d.getHours(), day = DAYS[d.getDay()];
+      var h12 = true;
+      try { h12 = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 !== false; } catch (e) {}
+      var t = (h12 ? (h % 12 || 12) : h) + ':' + String(d.getMinutes()).padStart(2, '0');
+      if (h < 5) return [t, 'in the early hours of ' + day];
+      return [t, 'on a ' + day + ' ' + (h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night')];
+    }
+    // A time zone covers a wide area, so only claim "near" where that usually holds.
+    function place() {
+      var z = '';
+      try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      if (z === 'America/Toronto') return ['probably near ', 'Toronto'];
+      if (z === 'Asia/Kolkata' || z === 'Asia/Calcutta') return ['probably in ', 'India'];
+      if (!/^(Africa|America|Asia|Atlantic|Australia|Europe|Indian|Pacific)\//.test(z)) return null;
+      return ['with your clock on ', z.split('/').pop().replace(/_/g, ' ') + ' time'];
+    }
+    function from() {
+      var h = '';
+      try { h = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+      var m = [[/(^|\.)linkedin\.com$|^lnkd\.in$/, 'LinkedIn'], [/(^|\.)google\.[a-z.]+$/, 'Google'], [/(^|\.)github\.com$/, 'GitHub'], [/(^|\.)indeed\.com$/, 'Indeed'], [/(^|\.)bing\.com$/, 'Bing']];
+      for (var i = 0; i < m.length; i++) if (m[i][0].test(h)) return m[i][1];
+      return '';
+    }
+    function dwell() {
+      var s = Math.max(1, Math.round((seen + (document.hidden ? 0 : Date.now() - ago)) / 1000)), m = Math.floor(s / 60);
+      function u(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+      return m >= 10 ? u(m, 'minute') : m ? u(m, 'minute') + (s % 60 ? ' ' + u(s % 60, 'second') : '') : u(s, 'second');
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) seen += Date.now() - ago; else ago = Date.now();
+    });
+
+    function sentence(parts, cls) {
+      var s = document.createElement('span'); if (cls) s.className = cls;
+      parts.forEach(function (p) {
+        if (typeof p === 'string') { s.appendChild(document.createTextNode(p)); return; }
+        var b = document.createElement('b'); b.textContent = p[0]; if (p[1]) b.id = p[1]; s.appendChild(b);
+      });
+      if (box.childNodes.length) box.appendChild(document.createTextNode(' '));
+      box.appendChild(s); return s;
+    }
+    function because(what, why) {
+      var d = document.createElement('div'), t = document.createElement('dt'), e = document.createElement('dd');
+      t.textContent = what; e.textContent = why; d.appendChild(t); d.appendChild(e); how.appendChild(d);
+    }
+
+    function build(model, batt) {
+      var dv = model || device(), br = browser(), c = clock(), pl = place(), src = /^inside/.test(br) ? '' : from();
+      if (dv || br) {
+        sentence(["You're "].concat(dv ? ['on ', [dv]] : [], br ? [dv ? ', ' : '', br.replace(/^(inside the|using) .*/, '$1 '), [br.replace(/^(inside the|using) /, '')]] : [], ['.']));
+        because('Your device', 'Browsers introduce themselves to every site they visit, including the kind of device they run on.');
+      }
+      if (src) { sentence(['You came here from ', [src], '.']); because('Where you came from', 'When you follow a link, your browser often passes along the site you left.'); }
+      sentence(["It's ", [c[0], 'told-time'], ' ', [c[1], 'told-day'], ' where you are'].concat(pl ? [', ' + pl[0], [pl[1]]] : [], ['.']));
+      because('Time and place', "Your device's clock and time zone. No location permission needed, so the place is only a guess.");
+      var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var last = ['Your screen is in ', [dark ? 'dark mode' : 'light mode']];
+      because('Dark or light', 'Sites can ask, so they can match your colours.');
+      if (batt) { last.push(', your battery is at ', [batt]); because('Your battery', 'Some browsers share the exact level with any page that asks.'); }
+      sentence(last.concat([', and', " you've been here for ", [dwell(), 'told-sec'], '.']));
+      because('Time spent here', 'The page started a timer when you opened it and pauses it when you look away.');
+      sentence(["You didn't tell me any of this."], 'turn');
+      sec.hidden = false;
+
+      var secEl = document.getElementById('told-sec'), tEl = document.getElementById('told-time'), dEl = document.getElementById('told-day');
+      setInterval(function () { if (document.hidden) return; var n = clock(); secEl.textContent = dwell(); tEl.textContent = n[0]; dEl.textContent = n[1]; }, 1000);
+
+      function reveal() {
+        if (shown) return; shown = true;
+        if (!reduce) box.querySelectorAll(':scope > span').forEach(function (el, i, all) { el.style.transitionDelay = (i * 0.9 + (i === all.length - 1 ? 0.5 : 0)) + 's'; });
+        box.classList.add('show');
+      }
+      if (reduce || !('IntersectionObserver' in window)) reveal();
+      else { var o = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { o.disconnect(); reveal(); } }, { threshold: 0.35 }); o.observe(box); }
+    }
+
+    // Two optional extras some browsers offer. Never wait long for them.
+    function soon(p) { return Promise.race([Promise.resolve(p).catch(function () { return null; }), new Promise(function (r) { setTimeout(function () { r(null); }, 400); })]); }
+    Promise.all([
+      soon(uad && uad.getHighEntropyValues ? uad.getHighEntropyValues(['model']) : null),
+      soon(navigator.getBattery ? navigator.getBattery() : null)
+    ]).then(function (r) {
+      var m = r[0] && /Android/.test(ua) ? String(r[0].model || '').slice(0, 30) : '', b = r[1], name = '';
+      if (/^SM-/.test(m)) name = 'a Samsung ' + m; else if (/^Pixel/.test(m)) name = 'a ' + m;
+      build(name, b && b.level < 1 ? Math.round(b.level * 100) + '%' : '');
+    });
+  })();
+
   /* ---------- stat count-up ---------- */
   if (!reduce && 'IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (en) {
@@ -849,7 +1000,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   function line(text, cls) { var d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; out.appendChild(d); out.scrollTop = out.scrollHeight; }
   function link(label, href) { var d = document.createElement('div'); var a = document.createElement('a'); a.href = href; a.textContent = label; a.target = '_blank'; a.rel = 'noopener'; d.appendChild(document.createTextNode('  ')); d.appendChild(a); out.appendChild(d); }
   function go(id) { closeTerm(); var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
-  var sections = { break: 'break', attack: 'break', now: 'now', experience: 'experience', skills: 'skills', projects: 'projects', education: 'education', contact: 'contact' };
+  var sections = { you: 'you', break: 'break', attack: 'break', now: 'now', experience: 'experience', skills: 'skills', projects: 'projects', education: 'education', contact: 'contact' };
   var cmds = {
     help: function () { line('Available commands:\n  whoami       who I am\n  experience   where I have worked\n  skills       what I work with\n  projects     things I have built\n  education    degrees\n  contact      copy my email\n  attack       try to break VAULT-7\n  ls           list sections\n  cd <section> jump to a section\n  clear        clear the screen\n  exit         close the terminal'); },
     whoami: function () { line('Bhavya Bharadwaj\nBackground: software verification (Ciena), Geek Squad (Best Buy Canada)\nBuilding toward AI security. Greater Toronto Area, Ontario.'); },
@@ -858,7 +1009,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     projects: function () { line('threatline       prompt-injection test harness'); link('github.com/BBcommits/threatline', 'https://github.com/BBcommits/threatline'); line('redteam-journal  red-teaming and web security log'); link('github.com/BBcommits/redteam-journal', 'https://github.com/BBcommits/redteam-journal'); line('PriceMatchCA     React Native price comparison app'); },
     education: function () { line('B.Eng, Computer Science Engineering · Chitkara University\nPost Graduate Certificate, Information Technology · Canada'); },
     contact: function () { line(EMAIL, 't-ok'); copyEmail(); line('Copied to clipboard (if your browser allows it).', 't-dim'); },
-    ls: function () { line('break  now  experience  skills  projects  education  contact'); },
+    ls: function () { line('you  break  now  experience  skills  projects  education  contact'); },
     clear: function () { out.innerHTML = ''; },
     exit: function () { closeTerm(); },
     github: function () { link('github.com/BBcommits', 'https://github.com/BBcommits'); }

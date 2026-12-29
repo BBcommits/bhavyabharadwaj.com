@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://bhavya-drop.bhavyabharadwaj.workers.dev; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a111d">
+<meta name="drop-api" content="https://bhavya-drop.bhavyabharadwaj.workers.dev">
+<meta name="drop-salt" content="f8f2e7b9aeb4d18d16b835f1eac6d4d1">
+<title>Drop | Bhavya Bharadwaj</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a111d; --bg2: #101a2a; --bg3: #172339; --term: #060b13;
+  --ink: #e9eef6; --muted: #8d9ab0; --rule: #1f2b40;
+  --laser: #ff4545; --laser-deep: #d42a2a; --accent: #8e9dff; --pass: #45d392; --fail: #ff6d59;
+  --display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 1.0625rem; line-height: 1.55; -webkit-text-size-adjust: 100%; }
+p { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.wrap { width: 100%; max-width: 46rem; margin-inline: auto; padding-inline: 20px; }
+
+header { border-bottom: 1px solid var(--rule); padding-top: env(safe-area-inset-top, 0px); }
+header .wrap { display: flex; align-items: center; gap: .5rem; height: 3.6rem; }
+.brand { font-family: var(--display); font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
+.brand b { color: var(--laser); }
+#lock { margin-left: auto; margin-right: -.6rem; }
+
+button, .pick { font: 600 .92rem/1 var(--body); min-height: 2.75rem; padding: 0 1.1rem; border-radius: 6px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+button:hover, .pick:hover { border-color: var(--accent); }
+button:active, .pick:active { transform: scale(.98); }
+button:disabled { opacity: .45; cursor: default; transform: none; border-color: var(--rule); }
+.primary { background: var(--laser-deep); border-color: var(--laser-deep); color: #fff; }
+.primary:hover:not(:disabled) { background: #e03333; border-color: #e03333; }
+.quiet { border-color: transparent; color: var(--muted); font-weight: 500; padding: 0 .6rem; }
+.quiet:hover { border-color: transparent; color: var(--ink); }
+.quiet.sure { color: var(--fail); font-weight: 600; }
+
+/* Locked */
+#gate { flex: 1; display: grid; place-items: center; padding: 2rem 20px 18vh; }
+#gate form { width: 100%; max-width: 22rem; display: grid; gap: .85rem; }
+h1 { font-family: var(--display); font-weight: 800; font-size: 3rem; line-height: 1; letter-spacing: -.035em; margin: 0 0 .6rem; }
+label { font-size: .92rem; color: var(--muted); }
+input[type=password] { width: 100%; height: 3.1rem; padding: 0 .95rem; background: var(--term); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; font: 1rem var(--mono); }
+input[type=password]:focus, textarea:focus { outline: none; border-color: var(--accent); }
+#gate button { min-height: 3.1rem; }
+.err { color: var(--fail); font-size: .92rem; min-height: 1.45em; }
+
+/* Open */
+#room { padding-block: 1.75rem 4rem; }
+textarea { display: block; width: 100%; min-height: 9rem; max-height: 50vh; resize: vertical; padding: 1rem; background: var(--term); color: var(--ink); border: 1px solid var(--rule); border-radius: 10px; font: 1rem/1.55 var(--mono); }
+textarea::placeholder { color: var(--muted); opacity: 1; }
+.over textarea { border-color: var(--laser); }
+.actions { display: flex; gap: .6rem; margin-top: .75rem; }
+.pick { position: relative; }
+.pick input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 0; }
+.pick:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+#room > .err { margin-top: .6rem; }
+
+.listhead { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; margin-top: 1rem; color: var(--muted); font-size: .92rem; }
+#clear { margin-right: -.6rem; }
+ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+li { position: relative; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+/* Time left: the line under each item burns down over its hour. */
+li::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 1px; width: 100%; transform-origin: left; transform: scaleX(var(--left, 0)); background: var(--muted); }
+li.soon::after { background: var(--laser); }
+li.up::after { background: var(--accent); transition: transform .2s; }
+.row { display: flex; align-items: center; gap: .85rem; }
+.row img { flex: none; width: 3rem; height: 3rem; object-fit: cover; border-radius: 6px; background: var(--bg3); }
+.what { min-width: 0; flex: 1; }
+.name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { font: .8rem/1.5 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.soon .time { color: var(--fail); }
+.btns { display: flex; gap: .15rem; flex: none; margin-right: -.6rem; }
+pre { margin: 0 0 .5rem; font: .95rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9.3em; overflow: hidden; }
+pre.long { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+pre.open { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.empty { padding: 1.5rem 0; color: var(--muted); }
+.note { margin-top: 1.5rem; color: var(--muted); font-size: .88rem; }
+
+@media (max-width: 560px) {
+  .actions > * { flex: 1; }
+  .file .row { flex-wrap: wrap; }
+  .file .btns { width: 100%; margin: 0; gap: .5rem; }
+  .file .btns .main { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } button:active, .pick:active { transform: none; } }
+</style>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="/">BB<b>.</b></a>
+  <button id="lock" class="quiet" type="button" hidden>Lock</button>
+</div></header>
+
+<main id="gate" hidden>
+  <form id="login">
+    <h1>Drop</h1>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+    <button id="unlock" class="primary" type="submit">Unlock</button>
+    <p id="gate-err" class="err" role="alert"></p>
+  </form>
+</main>
+
+<main id="room" class="wrap" hidden>
+  <div id="box">
+    <textarea id="text" aria-label="Text to send" placeholder="Paste text here, or drop files"></textarea>
+    <div class="actions">
+      <button id="send" class="primary" type="button" disabled>Send text</button>
+      <span class="pick">Choose files<input id="files" type="file" multiple aria-label="Choose files"></span>
+    </div>
+  </div>
+  <p id="room-err" class="err" role="alert"></p>
+  <div class="listhead"><span id="count"></span><button id="clear" class="quiet" type="button" hidden>Delete all</button></div>
+  <ul id="uploads" hidden></ul>
+  <ul id="items"></ul>
+  <p class="note">Everything deletes itself after one hour. Files up to 100 MB.</p>
+</main>
+<noscript><p class="wrap" style="padding-block:2rem">This page needs JavaScript to decrypt your files.</p></noscript>
+</body>
+</html>
